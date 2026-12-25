@@ -143,7 +143,17 @@ require("winbuf").setup({
 })
 ```
 
-Floating, preview, diff, and special-buftype windows are always excluded.
+Floating, preview and diff windows are always excluded, and so are special
+buftypes, unless a plugin wants its own buffer to take part like a file:
+
+```lua
+vim.b[buf].winbuf_include = true
+vim.b[buf].winbuf_name = "My view"  -- the label
+vim.b[helper].winbuf_host = win     -- keys pressed in this buffer are about that window
+require("winbuf.render").tabs(win)  -- one winbar string per file, to draw the row yourself
+```
+
+Such a buffer must be listed and is not remembered in sessions.
 `vim.w.winbuf_exclude` and `vim.b.winbuf_exclude` also opt out. Eligibility applies
 to tracking, rendering, cycling, moves, and closing; an exclusion never clears
 another plugin's winbar. Existing nonempty third-party winbars are respected.

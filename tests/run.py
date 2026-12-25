@@ -175,6 +175,15 @@ require('winbuf').setup({highlights={fill='Search',active_sep={fg='#333333'}}})
 eq(hl('WinBufActive').fg,0x111111);eq(hl('WinBufActive').bg,nil);eq(hl('WinBufInactive').fg,0x222222);eq(hl('WinBufFill').link,'Search');eq(hl('WinBufActiveSep').fg,0x333333)
 vim.api.nvim_set_hl(0,'Normal',{fg=0x444444});vim.api.nvim_exec_autocmds('ColorScheme',{});eq(hl('WinBufActive').fg,0x444444)
 """
+cases["a plugin's buffer takes part, with a helper window next to it"] = """
+local special=vim.api.nvim_create_buf(true,true);vim.bo[special].bufhidden='hide';vim.b[special].winbuf_include=true;vim.b[special].winbuf_name='Special'
+vim.api.nvim_win_set_buf(left,special);settle();eq(vim.tbl_contains(list(left),special),true)
+assert(table.concat(R.tabs(left)):find('Special',1,true))
+local helper=vim.api.nvim_create_buf(false,true);vim.b[helper].winbuf_host=left
+local h=vim.api.nvim_open_win(helper,true,{split='left',win=left});settle();eq(T.eligible(h),false)
+require('winbuf').cycle(1);eq(vim.api.nvim_get_current_win(),left);assert(vim.api.nvim_win_get_buf(left)~=special)
+eq(vim.g.WinbufGroups:find('Special'),nil)
+"""
 for label, code in cases.items():
     n = start()
     try:

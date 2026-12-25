@@ -97,7 +97,7 @@ end
 -- Optional win argument is also used by mouse callbacks; never infer click
 -- ownership from the focused editor. keep_window is used by close-all/others.
 function M.close_buf(buf, force, win, keep_window)
-  win = win or api.nvim_get_current_win()
+  win = win or T.current()
   if not T.eligible(win) then
     return false
   end
@@ -158,7 +158,7 @@ function M.close_buf(buf, force, win, keep_window)
 end
 
 function M.close_split(force, win)
-  win = win or api.nvim_get_current_win()
+  win = win or T.current()
   if not T.eligible(win) then
     return false
   end
@@ -209,7 +209,7 @@ function M.close_split(force, win)
 end
 
 function M.select(buf, win)
-  win = win or api.nvim_get_current_win()
+  win = win or T.current()
   if not T.eligible(win) or not vim.tbl_contains(T.get_win_bufs(win), buf) then
     return false
   end
@@ -222,7 +222,7 @@ function M.select(buf, win)
 end
 
 function M.cycle(offset)
-  local win = api.nvim_get_current_win()
+  local win = T.current()
   if not T.eligible(win) then
     return false
   end
@@ -266,7 +266,7 @@ local function is_in_direction(src, tgt, dir)
 end
 
 function M.move_buf(direction)
-  local src = api.nvim_get_current_win()
+  local src = T.current()
   if not T.eligible(src) then
     return false
   end

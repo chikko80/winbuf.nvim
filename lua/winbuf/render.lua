@@ -39,7 +39,8 @@ local function pad(n)
   return n > 0 and string.rep(" ", n) or ""
 end
 
-function M.render(win)
+---@return string[] one winbar string per file, for a plugin that draws the row itself
+function M.tabs(win)
   -- Lazy-init module refs on first render
   if not winbuf then winbuf = require("winbuf") end
   if not tracker then tracker = require("winbuf.tracker") end
@@ -53,8 +54,8 @@ function M.render(win)
     return api.nvim_buf_is_valid(b) and vim.bo[b].buflisted
   end, bufs)
 
-  if #bufs == 0 then return "" end
-  if config.hide_single and #bufs <= 1 then return "" end
+  if #bufs == 0 then return {} end
+  if config.hide_single and #bufs <= 1 then return {} end
 
   local left_sep, right_sep = winbuf.get_separators()
   local padding_str = pad(config.padding or 1)
@@ -73,7 +74,7 @@ function M.render(win)
   local parts = {}
 
   for idx, buf in ipairs(bufs) do
-    local raw_name = vim.fn.fnamemodify(api.nvim_buf_get_name(buf), ":t")
+    local raw_name = vim.b[buf].winbuf_name or vim.fn.fnamemodify(api.nvim_buf_get_name(buf), ":t")
     if raw_name == "" then raw_name = config.no_name end
 
     local display = raw_name
@@ -164,7 +165,12 @@ function M.render(win)
     table.insert(parts, tab)
   end
 
-  return table.concat(parts, "") .. "%#WinBufFill#"
+  return parts
+end
+
+function M.render(win)
+  local parts = M.tabs(win)
+  return #parts > 0 and table.concat(parts) .. "%#WinBufFill#" or ""
 end
 
 function M.eval_win(win)

@@ -13,6 +13,12 @@ function M.empty(buf)
     and api.nvim_buf_get_lines(buf, 0, 1, false)[1] == ""
 end
 
+-- A plugin's own buffer can take part like a file: it sets b:winbuf_include (and
+-- b:winbuf_name for its label).
+local function is_file(buf)
+  return vim.bo[buf].buftype == "" or vim.b[buf].winbuf_include == true
+end
+
 function M.eligible(win)
   if not api.nvim_win_is_valid(win) then
     return false
@@ -22,7 +28,7 @@ function M.eligible(win)
     api.nvim_win_get_config(win).relative ~= ""
     or vim.wo[win].previewwindow
     or vim.wo[win].diff
-    or vim.bo[buf].buftype ~= ""
+    or not is_file(buf)
     or vim.w[win].winbuf_exclude
     or vim.b[buf].winbuf_exclude
   then
@@ -35,9 +41,19 @@ end
 function M.trackable(buf)
   return api.nvim_buf_is_valid(buf)
     and vim.bo[buf].buflisted
-    and vim.bo[buf].buftype == ""
+    and is_file(buf)
     and not vim.b[buf].winbuf_exclude
     and not M.empty(buf)
+end
+
+-- The window that key presses are about. A plugin may show helper windows next to
+-- its buffer; b:winbuf_host in those names the window with the row of files.
+function M.current()
+  local host = vim.b.winbuf_host
+  if host and M.eligible(host) then
+    api.nvim_set_current_win(host)
+  end
+  return api.nvim_get_current_win()
 end
 
 function M.windows(tab)
