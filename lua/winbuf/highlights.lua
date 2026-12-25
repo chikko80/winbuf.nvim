@@ -20,18 +20,38 @@ local groups = {
   { "WinBufActiveUnderline",   "active_underline" },
 }
 
+-- Active file like the text, the others like comments
+local function theme()
+  local function get(name)
+    return api.nvim_get_hl(0, { name = name, link = false })
+  end
+  local normal, line = get("Normal"), get("TabLineFill")
+  local muted, accent = get("Comment").fg, get("Function").fg
+  local err, warn = get("DiagnosticError").fg, get("DiagnosticWarn").fg
+  local on, off = normal.bg, line.bg
+  return {
+    active              = { fg = normal.fg, bg = on, bold = true },
+    active_sep          = { fg = accent, bg = on },
+    inactive            = { fg = muted, bg = off },
+    inactive_sep        = { fg = get("WinSeparator").fg, bg = off },
+    active_close        = { fg = muted, bg = on },
+    inactive_close      = { fg = muted, bg = off },
+    active_modified     = { fg = warn, bg = on },
+    inactive_modified   = { fg = warn, bg = off },
+    active_diag_error   = { fg = err, bg = on, bold = true },
+    active_diag_warn    = { fg = warn, bg = on },
+    inactive_diag_error = { fg = err, bg = off },
+    inactive_diag_warn  = { fg = warn, bg = off },
+    fill                = { bg = off },
+    active_underline    = { fg = normal.fg, bg = on, sp = accent, underline = true },
+  }
+end
+
 local function apply()
+  local config = vim.tbl_extend("force", theme(), hl_config)
   for _, def in ipairs(groups) do
-    local hl = hl_config[def[2]]
-    if hl then
-      -- force = true so colorschemes can't silently clear these
-      api.nvim_set_hl(0, def[1], {
-        fg = hl.fg, bg = hl.bg,
-        bold = hl.bold, italic = hl.italic,
-        underline = hl.underline, sp = hl.sp,
-        default = false,
-      })
-    end
+    local hl = config[def[2]]
+    api.nvim_set_hl(0, def[1], type(hl) == "string" and { link = hl } or hl)
   end
 end
 

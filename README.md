@@ -158,13 +158,30 @@ fails after a group closes, surviving files are retained in another editor and a
 warning is shown rather than silently abandoning them.
 
 The action APIs return true on completion and false on cancellation/refusal.
-No session persistence or session restoration is installed.
+
+### Sessions
+
+The files of each window come back with a session (`:mksession`, `:restart`,
+persistence.nvim). `'sessionoptions'` must contain `globals`:
+
+```lua
+vim.opt.sessionoptions:append("globals")
+```
+
+Unnamed buffers are not remembered.
 
 See [tests/README.md](tests/README.md) for reproduction and regression commands.
 
 ### Highlight Groups
 
-The plugin defines 14 highlight groups. Override them in the `highlights` table or with `nvim_set_hl` after setup. They're reapplied automatically on colorscheme change.
+The colors come from your colorscheme and follow it when it changes. Override single ones in the `highlights` table, with colors or the name of another group:
+
+```lua
+highlights = {
+  active = { fg = "#abb2bf", bold = true },
+  inactive = "Comment",
+}
+```
 
 `WinBufActive`, `WinBufActiveSep`, `WinBufInactive`, `WinBufInactiveSep`, `WinBufActiveClose`, `WinBufInactiveClose`, `WinBufActiveModified`, `WinBufInactiveModified`, `WinBufActiveDiagError`, `WinBufActiveDiagWarn`, `WinBufInactiveDiagError`, `WinBufInactiveDiagWarn`, `WinBufFill`, `WinBufActiveUnderline`
 

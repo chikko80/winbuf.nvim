@@ -32,22 +32,7 @@ local defaults = {
   fill_hl = nil,
   resolve_modified = nil,
   eligible = nil,
-  highlights = {
-    active              = { fg = "#ABB2BF", bg = "#2C313C", bold = true },
-    active_sep          = { fg = "#61AFEF", bg = "#2C313C" },
-    inactive            = { fg = "#5C6370", bg = "#22252C" },
-    inactive_sep        = { fg = "#3E4452", bg = "#22252C" },
-    active_close        = { fg = "#E06C75", bg = "#2C313C" },
-    inactive_close      = { fg = "#5C6370", bg = "#22252C" },
-    active_modified     = { fg = "#E5C07B", bg = "#2C313C" },
-    inactive_modified   = { fg = "#5C6370", bg = "#22252C" },
-    active_diag_error   = { fg = "#E06C75", bg = "#2C313C", bold = true },
-    active_diag_warn    = { fg = "#E5C07B", bg = "#2C313C" },
-    inactive_diag_error = { fg = "#E06C75", bg = "#22252C" },
-    inactive_diag_warn  = { fg = "#E5C07B", bg = "#22252C" },
-    fill                = { bg = "#1E2127" },
-    active_underline    = { sp = "#61AFEF", underline = true },
-  },
+  highlights = {}, -- defaults come from the colorscheme, see highlights.lua
 }
 
 function M.get_separators()
@@ -81,6 +66,7 @@ function M.setup(opts)
 
   require("winbuf.highlights").setup(M.config.highlights)
   require("winbuf.tracker").setup()
+  require("winbuf.session").setup()
   require("winbuf.render").setup()
   require("winbuf.commands").setup()
 end

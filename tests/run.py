@@ -160,6 +160,21 @@ require('winbuf').config.eligible=function(win) return win~=excluded end
 settle();assert(not T.eligible(excluded));eq(list(excluded),{});eq(vim.wo.winbar,'THIRD PARTY');assert(not A.close_buf());assert(not A.move_buf('l'));assert(not A.cycle(1))
 vim.api.nvim_set_current_win(left);assert(A.move_buf('l'));assert(vim.api.nvim_get_current_win()~=excluded);eq(vim.api.nvim_win_get_buf(excluded),c)
 """
+cases["session restores the files of every window"] = """
+vim.opt.sessionoptions:append('globals')
+local function names(w) return vim.tbl_map(vim.api.nvim_buf_get_name,list(w)) end
+vim.cmd('rightbelow vsplit');right=vim.api.nvim_get_current_win();c=file('C');d=file('D');T.set_win_bufs(right,{c,d,b});A.select(c,right);settle()
+local before={names(left),names(right)};eq({#before[1],#before[2]},{2,3})
+local path=vim.fn.tempname();vim.cmd('mksession '..path);vim.cmd('silent! only | %bwipeout!');settle();eq(#T.windows(),1)
+vim.cmd('source '..path);settle();local wins=T.windows();eq(#wins,2);eq({names(wins[1]),names(wins[2])},before);vim.fn.delete(path)
+"""
+cases["colors follow the colorscheme and can be overridden"] = """
+local function hl(n) return vim.api.nvim_get_hl(0,{name=n}) end
+vim.api.nvim_set_hl(0,'Normal',{fg=0x111111});vim.api.nvim_set_hl(0,'Comment',{fg=0x222222,italic=true})
+require('winbuf').setup({highlights={fill='Search',active_sep={fg='#333333'}}})
+eq(hl('WinBufActive').fg,0x111111);eq(hl('WinBufActive').bg,nil);eq(hl('WinBufInactive').fg,0x222222);eq(hl('WinBufFill').link,'Search');eq(hl('WinBufActiveSep').fg,0x333333)
+vim.api.nvim_set_hl(0,'Normal',{fg=0x444444});vim.api.nvim_exec_autocmds('ColorScheme',{});eq(hl('WinBufActive').fg,0x444444)
+"""
 for label, code in cases.items():
     n = start()
     try:

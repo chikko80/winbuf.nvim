@@ -129,6 +129,7 @@ function M.refresh()
         M.add_buf_to_win(win, api.nvim_win_get_buf(win))
       end
     end
+    require("winbuf.session").save()
     require("winbuf.render").refresh_all()
   end)
 end
