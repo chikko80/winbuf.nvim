@@ -34,6 +34,22 @@ def start():
 
 
 cases = {
+    "gap: an empty row below the files at the top": """
+require('winbuf').setup({icons={enabled=false},gap=true})
+local function row(n) local t='' for c=1,vim.o.columns do t=t..vim.fn.screenstring(n,c) end return t end
+local function draw() R.refresh_all();vim.cmd('redraw!');vim.wait(30);vim.cmd('redraw!') end
+draw();assert(row(1):find('-A',1,true) and row(1):find('-B',1,true),row(1));assert(row(2):match('^%s*$'),row(2))
+vim.cmd('rightbelow vsplit');right=vim.api.nvim_get_current_win();c=file('C');T.set_win_bufs(right,{c});draw()
+eq(vim.fn.strdisplaywidth(row(1)),vim.o.columns);local at=vim.api.nvim_win_get_position(right)[2]
+assert(vim.fn.strcharpart(row(1),at,30):find('-C',1,true),row(1));assert(not vim.fn.strcharpart(row(1),0,at):find('-C',1,true))
+assert(R.put_on_top(right,('x'):rep(70)));vim.cmd.redrawtabline();eq(vim.fn.strcharpart(row(1),at),('x'):rep(70))
+assert(R.put_on_top(left,('%#Error#1234567890'):rep(9)));vim.cmd.redrawtabline();eq(vim.fn.strcharpart(row(1),at),('x'):rep(70));eq(row(1):sub(1,1),'<');draw()
+vim.cmd('rightbelow split');low=vim.api.nvim_get_current_win();d=file('D');T.set_win_bufs(low,{d});draw()
+assert(row(vim.api.nvim_win_get_position(low)[1]+1):find('-D',1,true));assert(not row(1):find('-D',1,true))
+vim.api.nvim_win_close(right,true);draw();assert(row(1):find('-D',1,true));assert(not row(1):find('-C',1,true))
+vim.api.nvim_set_current_win(low);vim.cmd('enew');vim.bo.buftype='nofile';draw();assert(not row(1):find('-D',1,true),row(1))
+"""
+    ,
     "independent groups and split inheritance": """
 vim.cmd('rightbelow vsplit');right=vim.api.nvim_get_current_win();eq(list(right),{b});
 c=file('C');d=file('D');T.remove_buf_from_win(right,b);A.select(c,right)
@@ -227,6 +243,24 @@ try:
     click(offset, "middle")
     n.exec_lua("eq(list(right),{d});eq(list(left),{a,b});assert(vim.bo[b].modified)")
     print("PASS real mouse switching/closing unfocused and shared tabs")
+finally:
+    try:
+        n.command("qa!")
+    except Exception:
+        pass
+# With `gap` the same clicks work in the top line.
+n = start()
+try:
+    n.exec_lua("""require('winbuf').setup({icons={enabled=false},gap=true});vim.cmd('rightbelow vsplit');right=vim.api.nvim_get_current_win()
+c=file('C');d=file('D');T.set_win_bufs(right,{c,d});vim.api.nvim_set_current_win(left);R.refresh_all();vim.cmd('redraw!')""")
+    n.command("sleep 30m")
+    n.command("redraw!")
+    col = n.exec_lua("return vim.api.nvim_win_get_position(right)[2]")
+    for action in ("press", "release"):
+        n.api.input_mouse("left", action, "", 0, 0, col + 3)
+    n.command("sleep 30m")
+    n.exec_lua("eq(vim.api.nvim_win_get_buf(left),b);eq(vim.api.nvim_win_get_buf(right),c)")
+    print("PASS real mouse switching with gap")
 finally:
     try:
         n.command("qa!")

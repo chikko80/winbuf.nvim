@@ -22,6 +22,7 @@ local defaults = {
   modified_icon = "●",
   no_name = "[No Name]",
   hide_single = false,
+  gap = false,
   show_close_icon = true,
   padding = 1,
   max_name_length = 18,
@@ -58,6 +59,7 @@ function M.setup(opts)
     diagnostics = { opts.diagnostics, { "boolean", "string" }, true },
     resolve_modified = { opts.resolve_modified, "function", true },
     eligible = { opts.eligible, "function", true },
+    gap = { opts.gap, "boolean", true },
   })
 
   assert(opts.buf_delete == nil,

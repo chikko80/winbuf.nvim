@@ -82,6 +82,7 @@ require("winbuf").setup({
   modified_icon = "●",
   no_name = "[No Name]",
   hide_single = false,
+  gap = false,              -- true: an empty row below the files, for the windows at the top; uses the tabline
   show_close_icon = true,
   padding = 1,
   max_name_length = 18,

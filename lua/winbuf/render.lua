@@ -7,6 +7,7 @@ local tracker = nil
 
 local click_cache = {}
 local owned = {}
+local top = {} -- window -> its row, shown in the tabline (config.gap)
 
 local function get_diagnostics(buf)
   if not api.nvim_buf_is_valid(buf) then
@@ -173,17 +174,63 @@ function M.render(win)
   return #parts > 0 and table.concat(parts) .. "%#WinBufFill#" or ""
 end
 
-function M.eval_win(win)
-  if not require("winbuf.tracker").eligible(win) then
-    return ""
+local function at_top(win)
+  return api.nvim_win_is_valid(win) and api.nvim_win_get_config(win).relative == ""
+    and api.nvim_win_get_tabpage(win) == api.nvim_get_current_tabpage() and api.nvim_win_get_position(win)[1] == 1
+end
+
+---With `gap`: shows the row of a window at the top in nvim's own top line, so that its winbar is free.
+---Also for a plugin that draws the row itself. It gets the room up to the next window that has a row there.
+---@param text string? nil: it has none
+---@return boolean whether it is shown there
+function M.put_on_top(win, text)
+  if not require("winbuf").config.gap or not at_top(win) then
+    text = nil
   end
-  return M.render(win)
+  if top[win] ~= text then
+    top[win] = text
+    vim.schedule(vim.cmd.redrawtabline) -- not while drawing
+  end
+  return text ~= nil
+end
+
+---'tabline' with `gap`
+function M.tabline()
+  local wins = vim.tbl_filter(function(win)
+    return at_top(win) and vim.wo[win].winbar ~= ""
+  end, vim.tbl_keys(top))
+  local function col(win)
+    return win and api.nvim_win_get_position(win)[2] or vim.o.columns
+  end
+  table.sort(wins, function(a, b)
+    return col(a) < col(b)
+  end)
+  local out = { "%#Normal#", pad(col(wins[1])) }
+  for i, win in ipairs(wins) do
+    local room = col(wins[i + 1]) - col(win)
+    local text, width = top[win], api.nvim_eval_statusline(top[win], { maxwidth = 10000 }).width
+    if width > room then -- cut; nvim hides a group that has only text and colors, so it gets a space
+      text, width = "%." .. room .. "(" .. text .. "%{' '}%)", room
+    end
+    vim.list_extend(out, { text, "%#WinBufFill#", pad(room - width) })
+  end
+  return table.concat(out)
+end
+
+function M.eval_win(win)
+  local text = require("winbuf.tracker").eligible(win) and M.render(win) or ""
+  return M.put_on_top(win, text ~= "" and text or nil) and " " or text
 end
 
 function M.refresh_all()
   for win in pairs(owned) do
     if not api.nvim_win_is_valid(win) then
       owned[win] = nil
+    end
+  end
+  for win in pairs(top) do
+    if not api.nvim_win_is_valid(win) then
+      top[win] = nil
     end
   end
   for _, win in ipairs(api.nvim_list_wins()) do
@@ -204,6 +251,7 @@ function M.refresh_all()
         vim.wo[win].winbar = owner.previous
       end
       owned[win] = nil
+      M.put_on_top(win, nil)
     elseif value:find("v:lua.require'winbuf.render'.eval_win", 1, true) then
       -- A special split may inherit our expression. Remove only our own bar.
       vim.wo[win].winbar = ""
@@ -226,6 +274,9 @@ function M.prune_click_cache(buf)
 end
 
 function M.setup()
+  if require("winbuf").config.gap then
+    vim.o.showtabline, vim.o.tabline = 2, "%!v:lua.require'winbuf.render'.tabline()"
+  end
   M.refresh_all()
 end
 
