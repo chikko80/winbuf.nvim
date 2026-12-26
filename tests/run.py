@@ -34,6 +34,11 @@ def start():
 
 
 cases = {
+    "a plugin's buffer keeps its window without a row": """
+vim.b[b].winbuf_own_row=true;R.refresh_all();eq(vim.wo[left].winbar,'');eq(list(left),{a,b})
+vim.wo[left].winbar='MINE';R.refresh_all();eq(vim.wo[left].winbar,'MINE');vim.wo[left].winbar=''
+A.select(a,left);R.refresh_all();assert(vim.wo[left].winbar:find('eval_win',1,true))
+""",
     "gap: an empty row below the files at the top": """
 require('winbuf').setup({icons={enabled=false},gap=true})
 local function row(n) local t='' for c=1,vim.o.columns do t=t..vim.fn.screenstring(n,c) end return t end

@@ -236,7 +236,8 @@ function M.refresh_all()
   for _, win in ipairs(api.nvim_list_wins()) do
     local value = vim.wo[win].winbar
     local owner = owned[win]
-    if require("winbuf.tracker").eligible(win) then
+    -- b:winbuf_own_row: a plugin's buffer that takes part, but has its row elsewhere
+    if require("winbuf.tracker").eligible(win) and not vim.b[api.nvim_win_get_buf(win)].winbuf_own_row then
       local inherited = value:find("v:lua.require'winbuf.render'.eval_win", 1, true)
       if not owner and (value == "" or inherited) then
         owner = { previous = "", written = "" }
